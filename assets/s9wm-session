@@ -1,0 +1,29 @@
+#!/bin/sh
+# s9wm session launcher, for display managers and TTY logins.
+# Per-user environment (GPU driver vars, toolkit hints, ...) goes in
+# ${XDG_CONFIG_HOME:-~/.config}/s9wm/env as plain `export NAME=value` lines.
+# Log: ${XDG_STATE_HOME:-~/.local/state}/s9wm/session.log (previous run: .old)
+
+export XDG_SESSION_TYPE=wayland
+export XDG_CURRENT_DESKTOP=s9wm
+export XDG_SESSION_DESKTOP=s9wm
+[ -n "$XDG_RUNTIME_DIR" ] || export XDG_RUNTIME_DIR="/run/user/$(id -u)"
+
+envfile="${XDG_CONFIG_HOME:-$HOME/.config}/s9wm/env"
+# shellcheck disable=SC1090
+[ -r "$envfile" ] && . "$envfile"
+
+# Prefer the s9wm installed next to this script (e.g. /opt/s9wm/bin).
+here=$(dirname "$(readlink -f "$0")")
+if [ -x "$here/s9wm" ]; then wm="$here/s9wm"; else wm=s9wm; fi
+
+logdir="${XDG_STATE_HOME:-$HOME/.local/state}/s9wm"
+mkdir -p "$logdir"
+log="$logdir/session.log"
+[ -f "$log" ] && mv -f "$log" "$log.old"
+echo "s9wm-session: starting $wm at $(date)" >"$log"
+
+if [ -z "$DBUS_SESSION_BUS_ADDRESS" ] && command -v dbus-run-session >/dev/null; then
+  exec dbus-run-session -- "$wm" "$@" >>"$log" 2>&1
+fi
+exec "$wm" "$@" >>"$log" 2>&1

@@ -1,0 +1,15 @@
+/.cache
+/.vscode
+/result
+/build
+/s9wm-wlonly
+config.h
+/s9wm
+s9wm.o
+util.o
+*-protocol.h
+*-protocol.c
+*-protocol.o
+
+.envrc
+.direnv

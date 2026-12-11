@@ -1,0 +1,7 @@
+[Desktop Entry]
+Name=s9wm
+Comment=s9wm Wayland compositor
+Exec=s9wm-session
+TryExec=s9wm
+DesktopNames=s9wm;wlroots
+Type=Application
