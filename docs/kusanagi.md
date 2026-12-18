@@ -39,7 +39,7 @@ the combination both are built and tested on.
    ```
 
    It starts Kusanagi, keeps its panels free of blur and open animations (Kusanagi animates them
-   itself), and binds Super+Space (launcher), Super+I (settings), Super+V (clipboard),
+   itself), and binds Super+Space (launcher), Super+Tab (overview), Super+I (settings), Super+V (clipboard),
    Super+N (notifications), Super+L (lock), Super+G (game mode), Super+` (power menu),
    Print / Super+Shift+S (screenshots) and the media and brightness keys.
 3. In Kusanagi's Settings → Appearance → Other apps, tick **s9wm window borders** so window
