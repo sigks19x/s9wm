@@ -45,7 +45,7 @@ monitor_rule=name:Values,Parameter:Values,Parameter:Values
 
 X11 clients — notably fullscreen games that confine or lock the pointer — use the RandR primary output to decide their coordinate origin. The primary output is therefore only ever changed when monitor rules are applied (at startup, on output hotplug, on a config reload), and never as focus or the pointer moves between monitors.
 
-Add `primary:1` to the rule of the monitor you want X11 to treat as primary. The rules are matched in order and only the first matching rule applies to a monitor, so put the `primary:1` on the rule that actually matches your display. If several rules ask for it, the earliest one wins. Without any `primary:1` rule the monitor of the first matching rule is used, and the first connected monitor when no rule matches at all.
+Add `primary:1` to the rule of the monitor you want X11 to treat as primary. When several rules match a monitor, the last one applies (at startup and on reload alike), so a file sourced later overrides an earlier rule; put the `primary:1` on the rule that actually applies to your display. If several rules ask for it, the earliest one wins. Without any `primary:1` rule the monitor of the first matching rule is used, and the first connected monitor when no rule matches at all.
 
 ```ini
 # Play on the second display: make it the X11 primary output

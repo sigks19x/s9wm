@@ -268,13 +268,13 @@ static Monitor *xwayland_primary_rule_monitor(void) {
 			first = m;
 		}
 
-		/* Only the first matching rule applies to a monitor. */
-		for (i = 0; i < config.monitor_rules_count; i++) {
+		/* Only the last matching rule applies to a monitor (see monitor.c). */
+		for (i = config.monitor_rules_count - 1; i >= 0; i--) {
 			if (monitor_matches_rule(m, &config.monitor_rules[i])) {
 				break;
 			}
 		}
-		if (i >= config.monitor_rules_count) {
+		if (i < 0) {
 			continue;
 		}
 		if (config.monitor_rules[i].primary) {

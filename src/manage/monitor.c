@@ -790,7 +790,9 @@ void handle_new_output(struct wl_listener *listener, void *data) {
 	wlr_output_state_set_transform(&pending, rr);
 	wlr_output_state_set_enabled(&pending, true);
 
-	for (ji = 0; ji < config.monitor_rules_count; ji++) {
+	/* The last matching rule wins, as on reload (reapply_monitor_rules), so a
+	 * file sourced later overrides an earlier one in both cases. */
+	for (ji = config.monitor_rules_count - 1; ji >= 0; ji--) {
 		r = &config.monitor_rules[ji];
 
 		if (monitor_matches_rule(m, r)) {
@@ -800,7 +802,7 @@ void handle_new_output(struct wl_listener *listener, void *data) {
 			if (apply_rule_to_state(m, r, &pending)) {
 				custom_monitor_mode = true;
 			}
-			break; // Applies only the first matching rule.
+			break; // Applies only the last matching rule.
 		}
 	}
 
