@@ -55,6 +55,11 @@ static char **file_paths = NULL;
 static int file_paths_count = 0;
 static int current_file_index = -1;
 
+// Files currently being parsed, outermost first; guards source= recursion.
+#define CONFIG_SOURCE_MAX_DEPTH 16
+static const char *source_stack[CONFIG_SOURCE_MAX_DEPTH];
+static int source_depth = 0;
+
 #define CHVT(n)                                                                \
 	{                                                                          \
 		WLR_MODIFIER_CTRL | WLR_MODIFIER_ALT,                                  \
@@ -189,6 +194,23 @@ bool parse_config_file(Config *config, const char *file_path, bool must_exist) {
 	if (!resolve_config_path(file_path, full_path, sizeof(full_path)))
 		return false;
 
+	for (int i = 0; i < source_depth; i++) {
+		if (strcmp(source_stack[i], full_path) == 0) {
+			s9wm_error(false, WLR_ERROR,
+						"Config file sources itself: "
+						"\033[1m\033[31m%s\033[0m\n",
+						full_path);
+			return false;
+		}
+	}
+	if (source_depth >= CONFIG_SOURCE_MAX_DEPTH) {
+		s9wm_error(false, WLR_ERROR,
+					"Config sources nested deeper than %d: "
+					"\033[1m\033[31m%s\033[0m\n",
+					CONFIG_SOURCE_MAX_DEPTH, full_path);
+		return false;
+	}
+
 	FILE *file = fopen(full_path, "r");
 
 	// Saves the current file index to restore after recursion.
@@ -215,9 +237,11 @@ bool parse_config_file(Config *config, const char *file_path, bool must_exist) {
 	}
 
 	ConfigFileFormat format = detect_config_format(full_path, file);
+	source_stack[source_depth++] = full_path;
 	bool parse_correct = (format == CONFIG_FORMAT_TOML)
 							 ? parse_toml_stream(config, file, full_path)
 							 : parse_conf_stream(config, file, full_path);
+	source_depth--;
 
 	fclose(file);
 
