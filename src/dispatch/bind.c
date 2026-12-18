@@ -605,7 +605,9 @@ int32_t over_circle(const Arg *arg) {
 }
 
 int32_t group_focus(const Arg *arg) {
-	Client *c = arg->tc ? arg->tc : server.selected_monitor->sel;
+	Client *c = arg->tc ? arg->tc
+			  : server.selected_monitor ? server.selected_monitor->sel
+										: NULL;
 	if (!c || !c->mon)
 		return 0;
 
