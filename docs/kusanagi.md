@@ -18,7 +18,7 @@ the combination both are built and tested on.
 | | Kusanagi | s9wm |
 |---|---|---|
 | **Tags** | Workspace widget in the bar, live | `ext-workspace` and IPC |
-| **Overview** | Super+Tab or *overview* in the launcher: every tag of every monitor as a card, windows to scale; drag to move, middle click closes | IPC, window geometry |
+| **Overview** | Super+Tab or *overview* in the launcher: every tag of every monitor as a card, windows to scale; drag to move, middle click or Delete closes | IPC, window geometry |
 | **Window rules** | Settings → Desktop → Windows: floating apps, media and picture-in-picture, apps kept out of screen sharing; click an open window's chip to add it | `~/.config/kusanagi/s9wm/rules.conf`, `shield_when_capture` |
 | **Screens** | Settings → Desktop → Screens (needs `wlr-randr`) | `monitor_rule` lines in `monitors.conf`; the last matching rule wins |
 | **Gaps & borders** | Settings → Display → Windows, applied as you drag | `s9msg dispatch setoption`, saved to your config |
