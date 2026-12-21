@@ -69,6 +69,7 @@ struct Client {
 		overview_backup_geom, current,
 		drag_begin_geom; /* layout-relative, includes border */
 	Monitor *mon;
+	uint64_t title_hash; /* last title seen; repeats of it are dropped */
 	struct wlr_scene_tree *scene;
 	struct wlr_scene_rect *border; /* top, bottom, left, right */
 	struct wlr_scene_rect *droparea;

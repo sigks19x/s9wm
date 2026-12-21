@@ -2853,6 +2853,15 @@ void handle_client_set_title(struct wl_listener *listener, void *data) {
 		return;
 
 	const char *title = client_get_title(c);
+	/* Shells and Electron apps resend the same title all the time: skip the
+	 * label redraws and the IPC event every bar would redraw on. */
+	uint64_t h = 1469598103934665603ULL;
+	for (const char *p = title ? title : ""; *p; p++)
+		h = (h ^ (unsigned char)*p) * 1099511628211ULL;
+	h |= 1; /* never 0, the value of a client that has had no title yet */
+	if (h == c->title_hash)
+		return;
+	c->title_hash = h;
 	client_update_group_bar_title(c);
 	client_update_tab_bar_title(c);
 
