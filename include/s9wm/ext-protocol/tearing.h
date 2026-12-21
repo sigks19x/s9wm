@@ -17,5 +17,6 @@ void handle_controller_destroy(struct wl_listener *listener, void *data);
 
 void handle_tearing_new_object(struct wl_listener *listener, void *data);
 bool check_tearing_frame_allow(Monitor *m);
+bool client_wants_tearing(Client *c);
 
 #endif

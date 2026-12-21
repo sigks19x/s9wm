@@ -109,7 +109,7 @@ static cJSON *scanout_report(Monitor *m) {
 			Client *sel = server.selected_monitor->sel;
 			if (config.allow_tearing == TEARING_FULLSCREEN_ONLY && !sel->isfullscreen)
 				cJSON_AddItemToArray(tw, cJSON_CreateString("the focused window isn't fullscreen"));
-			else if (!sel->tearing_hint)
+			else if (!client_wants_tearing(sel))
 				cJSON_AddItemToArray(tw, cJSON_CreateString("the window doesn't ask for tearing (tearing-control)"));
 			else
 				cJSON_AddItemToArray(tw, cJSON_CreateString("a window rule turns it off"));

@@ -50,6 +50,24 @@ void handle_tearing_new_object(struct wl_listener *listener, void *data) {
 	controller->destroy.notify = handle_controller_destroy;
 	wl_signal_add(&new_tearing_control->events.destroy, &controller->destroy);
 }
+/* Does the window ask for tearing? Read live from every hint the client has
+ * set, on the window's surface or any of its subsurfaces: a hint set before
+ * the window existed (or before an X11 window was associated) still counts. */
+bool client_wants_tearing(Client *c) {
+	if (c->tearing_hint)
+		return true;
+	struct wlr_surface *root = client_surface(c);
+	struct wlr_tearing_control_v1 *hint;
+	if (!root || !server.tearing_control)
+		return false;
+	wl_list_for_each(hint, &server.tearing_control->surface_hints, link) {
+		if (hint->current == WP_TEARING_CONTROL_V1_PRESENTATION_HINT_ASYNC &&
+			hint->surface && wlr_surface_get_root_surface(hint->surface) == root)
+			return true;
+	}
+	return false;
+}
+
 bool check_tearing_frame_allow(Monitor *m) {
 	/* never allow tearing when disabled */
 	if (!config.allow_tearing) {
@@ -69,7 +87,7 @@ bool check_tearing_frame_allow(Monitor *m) {
 	/* allow tearing for any window when requested or forced */
 	if (config.allow_tearing == TEARING_ENABLED) {
 		if (c->force_tearing == STATE_UNSPECIFIED) {
-			return c->tearing_hint;
+			return client_wants_tearing(c);
 		} else {
 			return c->force_tearing == STATE_ENABLED;
 		}
@@ -82,7 +100,7 @@ bool check_tearing_frame_allow(Monitor *m) {
 
 	if (c->force_tearing == STATE_UNSPECIFIED) {
 		/* honor the tearing hint or the fullscreen-force preference */
-		return c->tearing_hint ||
+		return client_wants_tearing(c) ||
 			   config.allow_tearing == TEARING_FULLSCREEN_ONLY;
 	}
 
