@@ -839,6 +839,41 @@ void handle_pointer_constraint_destroy(struct wl_listener *listener,
 	free(pointer_constraint);
 }
 
+/* Where each absolute device (tablet in mouse mode, a VM or remote desktop pointer) last was, in
+ * layout coordinates. Under a pointer lock the cursor stands still, so motion must be measured
+ * from the device's own last position, not from the cursor: measuring from the cursor would send
+ * the whole distance again with every event and the game's camera would keep turning. */
+static struct {
+	struct wlr_input_device *dev;
+	double x, y;
+} abs_last[8];
+static uint32_t abs_next;
+
+static bool abs_swap_last(struct wlr_input_device *dev, double x, double y,
+						  double *px, double *py) {
+	for (uint32_t i = 0; i < LENGTH(abs_last); i++) {
+		if (abs_last[i].dev == dev) {
+			*px = abs_last[i].x;
+			*py = abs_last[i].y;
+			abs_last[i].x = x;
+			abs_last[i].y = y;
+			return true;
+		}
+	}
+	uint32_t i = abs_next++ % LENGTH(abs_last);
+	abs_last[i].dev = dev;
+	abs_last[i].x = x;
+	abs_last[i].y = y;
+	return false;
+}
+
+void pointer_forget_absolute_device(struct wlr_input_device *dev) {
+	for (uint32_t i = 0; i < LENGTH(abs_last); i++) {
+		if (abs_last[i].dev == dev)
+			abs_last[i].dev = NULL;
+	}
+}
+
 void handle_cursor_motion_absolute(struct wl_listener *listener, void *data) {
 	/* This event is forwarded by the cursor when a pointer emits an
 	 * _absolute_ motion event, from 0..1 on each axis. This happens, for
@@ -855,12 +890,32 @@ void handle_cursor_motion_absolute(struct wl_listener *listener, void *data) {
 		return;
 	}
 
+	wlr_cursor_absolute_to_layout_coords(server.cursor, &event->pointer->base,
+										 event->x, event->y, &lx, &ly);
+	double px, py;
+	bool had = abs_swap_last(&event->pointer->base, lx, ly, &px, &py);
+
+	/* A pointer lock (games): the cursor stays where it was locked, the client gets the
+	 * device's own motion as relative motion. Virtual pointers (time 0) included. */
+	struct wlr_pointer_constraint_v1 *lock = server.active_constraint;
+	if (lock && lock->type == WLR_POINTER_CONSTRAINT_V1_LOCKED &&
+		pointer_constraint_surface_visible(lock) &&
+		lock->surface == server.seat->pointer_state.focused_surface &&
+		server.cursor_mode != CurResize && server.cursor_mode != CurMove) {
+		if (had && (lx != px || ly != py)) {
+			uint32_t t = event->time_msec ? event->time_msec : get_now_in_ms();
+			wlr_relative_pointer_manager_v1_send_relative_motion(
+				server.relative_pointer_manager, server.seat, (uint64_t)t * 1000,
+				lx - px, ly - py, lx - px, ly - py);
+			wlr_seat_pointer_notify_frame(server.seat);
+		}
+		return;
+	}
+
 	if (!event->time_msec) /* this is 0 with virtual pointer */
 		wlr_cursor_warp_absolute(server.cursor, &event->pointer->base, event->x,
 								 event->y);
 
-	wlr_cursor_absolute_to_layout_coords(server.cursor, &event->pointer->base,
-										 event->x, event->y, &lx, &ly);
 	dx = lx - server.cursor->x;
 	dy = ly - server.cursor->y;
 	pointer_process_motion(event->time_msec, &event->pointer->base, dx, dy, dx,

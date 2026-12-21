@@ -98,6 +98,7 @@ static void handle_seat_device_destroy(struct wl_listener *listener,
 									   void *data) {
 	SeatDevice *seat_device = wl_container_of(listener, seat_device, destroy);
 
+	pointer_forget_absolute_device(seat_device->device);
 	wl_list_remove(&seat_device->destroy.link);
 	wl_list_remove(&seat_device->link);
 	free(seat_device);

@@ -66,6 +66,8 @@ void pointer_drag_resize_caught_up(void);
 bool pointer_begin_move_resize(Client *gc, uint32_t mode, double x, double y,
 							   uint32_t edge);
 void pointer_end_grab_client(bool follow_pointer);
+/* an input device is gone: drop its last absolute position */
+void pointer_forget_absolute_device(struct wlr_input_device *dev);
 void pointer_process_motion(uint32_t time, struct wlr_input_device *device,
 							double dx, double dy, double dx_unaccel,
 							double dy_unaccel);
