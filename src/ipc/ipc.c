@@ -808,6 +808,12 @@ void handle_command(int client_fd, const char *cmd_raw) {
 		cJSON_AddNumberToObject(resp, "bg_fps", config.gamemode_bg_fps);
 		cJSON_AddBoolToObject(resp, "vrr", config.gamemode_vrr != 0);
 		cJSON_AddBoolToObject(resp, "effects_suspended", gamemode_effects_off());
+	} else if (strcmp(cmd, "get lock") == 0) {
+		// the session lock: locked stays true when the locker is gone (crashed) and nothing
+		// shows but the lock background, until a new locker takes over and unlocks
+		resp = cJSON_CreateObject();
+		cJSON_AddBoolToObject(resp, "locked", server.session_locked);
+		cJSON_AddBoolToObject(resp, "locker", server.current_lock != NULL);
 	} else if (strcmp(cmd, "get keymode") == 0) {
 		resp = cJSON_CreateObject();
 		cJSON_AddStringToObject(resp, "keymode", server.key_mode.mode);

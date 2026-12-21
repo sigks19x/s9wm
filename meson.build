@@ -115,7 +115,7 @@ s9wm_sources = files(run_command(find, 'src', '-name', '*.c', check: true).stdou
 
 s9wm_inc = include_directories('.', 'include')
 
-executable('s9wm',
+s9wm_exe = executable('s9wm',
   s9wm_sources,
 
   wayland_sources,
@@ -158,7 +158,7 @@ wayland_scanner_private_code = generator(
 )
 
 # use generator in s9msg target
-executable('s9msg',
+s9msg_exe = executable('s9msg',
   's9msg/s9msg.c',
   'src/config/error_store.c',
   'src/common/log.c',
@@ -280,4 +280,26 @@ install_data(
     configuration : s9nag_man_conf,
   ),
   install_dir : join_paths(mandir, 'man1'),
+)
+
+# tests: a headless smoke run (meson test). The test locker is a tiny ext-session-lock client
+locker_proto_h = custom_target('test-locker-client-proto',
+  input : wl_protocol_dir + '/staging/ext-session-lock/ext-session-lock-v1.xml',
+  output : 'ext-session-lock-v1-client-protocol.h',
+  command : [wayland_scanner, 'client-header', '@INPUT@', '@OUTPUT@'],
+)
+locker_proto_c = custom_target('test-locker-private-code',
+  input : wl_protocol_dir + '/staging/ext-session-lock/ext-session-lock-v1.xml',
+  output : 'ext-session-lock-v1-protocol.c',
+  command : [wayland_scanner, 'private-code', '@INPUT@', '@OUTPUT@'],
+)
+s9_test_locker = executable('s9-test-locker',
+  'tests/locker.c', locker_proto_h, locker_proto_c,
+  dependencies : [libwayland_client_dep],
+  install : false,
+)
+test('smoke', find_program('tests/smoke.sh'),
+  args : [s9wm_exe, s9msg_exe, s9_test_locker, meson.current_source_dir()],
+  timeout : 120,
+  is_parallel : false,
 )

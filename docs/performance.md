@@ -76,6 +76,17 @@ s9msg get scanout        # is the fullscreen window going straight to the screen
 capture, an ICC profile, an overlay on top, window opacity, a game rendering at another size) and
 what blocks tearing (`allow_tearing`, focus on another monitor, a rule, VRR, the driver).
 
+### Baseline and smoke test
+
+`meson test -C build` starts a private headless s9wm (two outputs, software renderer) and checks
+that it starts, parses the shipped configs, maps and closes windows on the right tags, switches tags,
+keeps the session locked when the locker crashes (and lets a new locker take over), and exits
+cleanly. It never touches a running session: own runtime dir, HOME and IPC socket.
+
+Idle reference, same setup (two 1920×1080 headless outputs, pixman, no clients, animations off),
+10 s after start: **0 CPU ticks** over 10 s, about **68 MB** anonymous memory (mostly the two
+outputs' frame buffers). A change that makes an idle s9wm wake up or grow is a regression.
+
 ## Streaming
 
 Create a headless monitor of any size for Sunshine, VNC or a capture:
