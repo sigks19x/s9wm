@@ -1588,6 +1588,15 @@ static void monitor_send_frame_done(Monitor *m, struct timespec *now) {
 								   &ctx);
 }
 
+/* Each monitor steps only the animations it shows, on its own refresh: with a
+ * 310 Hz and a 165 Hz screen neither drives the other's windows, and an
+ * animation on one never wakes the other. Windows without a monitor, or on
+ * one that is off, are stepped by whichever monitor draws; so are the few
+ * fade-outs of closed windows, whose monitor may already be gone. */
+static bool frame_owns(Monitor *m, Monitor *owner) {
+	return !owner || owner == m || !owner->wlr_output->enabled;
+}
+
 void handle_output_frame(struct wl_listener *listener, void *data) {
 	Monitor *m = wl_container_of(listener, m, frame);
 	Client *c = NULL, *tmp = NULL;
@@ -1630,7 +1639,8 @@ void handle_output_frame(struct wl_listener *listener, void *data) {
 	}
 
 	wl_list_for_each(c, &server.clients, link) {
-		need_more_frames = client_draw_frame(c) || need_more_frames;
+		if (frame_owns(m, c->mon))
+			need_more_frames = client_draw_frame(c) || need_more_frames;
 		if (c->game_res_w > 0 && c->mon == m)
 			client_game_scale_apply(c);
 
@@ -1657,9 +1667,9 @@ skip:
 	clock_gettime(CLOCK_MONOTONIC, &now);
 	monitor_send_frame_done(m, &now);
 
-	// If more frames are needed, ensure the next frame is scheduled.
+	// If more frames are needed, ensure this monitor's next frame is scheduled.
 	if (need_more_frames && server.allow_frame_scheduling) {
-		request_fresh_all_monitors();
+		wlr_output_schedule_frame(m->wlr_output);
 	}
 }
 
