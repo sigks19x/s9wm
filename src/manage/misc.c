@@ -9,6 +9,7 @@
 #include "s9wm/layout/arrange.h"
 #include "s9wm/manage/client.h"
 #include "s9wm/manage/layer.h"
+#include "s9wm/manage/lockhint.h"
 #include "s9wm/manage/monitor.h"
 
 #include <ctype.h>
@@ -464,6 +465,7 @@ void session_lock_cleanup(SessionLock *lock, int32_t unlock) {
 	if (server.locked_bg->node.enabled) {
 		wlr_scene_node_set_enabled(&server.locked_bg->node, false);
 	}
+	lockhint_set(false);
 
 	client_focus(client_focus_top(server.selected_monitor), 1);
 	pointer_process_motion(0, NULL, 0, 0, 0, 0);
@@ -530,6 +532,7 @@ void handle_new_session_lock(struct wl_listener *listener, void *data) {
 		   handle_session_lock_unlock);
 
 	wlr_session_lock_v1_send_locked(session_lock);
+	lockhint_set(true);
 }
 void handle_new_foreign_toplevel_capture_request(struct wl_listener *listener,
 												 void *data) {

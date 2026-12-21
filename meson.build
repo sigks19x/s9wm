@@ -40,6 +40,11 @@ libscenefx_dep = dependency('scenefx-0.5',version: '>=0.5.0')
 pixman_dep = dependency('pixman-1')
 cjson_dep = dependency('libcjson')
 pangocairo_dep = dependency('pangocairo')
+# optional: report the session lock to logind (systemd or elogind)
+sdbus_dep = dependency('libsystemd', required : false)
+if not sdbus_dep.found()
+  sdbus_dep = dependency('libelogind', required : false)
+endif
 
 # version info
 git = find_program('git', required : false)
@@ -92,6 +97,10 @@ if xcb.found() and xlibs.found()
   c_args += '-DXWAYLAND'
 endif
 
+if sdbus_dep.found()
+  c_args += '-DHAVE_SDBUS'
+endif
+
 # define link args
 link_args = []
 if get_option('asan')
@@ -127,6 +136,7 @@ executable('s9wm',
     pixman_dep,
     cjson_dep,
     pangocairo_dep,
+    sdbus_dep,
   ],
   install : true,
   c_args : c_args,
