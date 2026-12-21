@@ -10,7 +10,7 @@ description: A lightweight and feature-rich Wayland compositor based on dwl.
 
 ## Made for Kusanagi
 
-s9wm is the window manager half of a desktop; the other half is [Kusanagi](https://github.com/sigks19x/Kusanagi-Shell), a shell with a bar, launcher, control center, wallpapers, lock and login screens. See [Using s9wm with Kusanagi](/docs/kusanagi).
+s9wm is the window manager half of a desktop; the other half is [Kusanagi](https://github.com/sigks19x/Kusanagi), a shell with a bar, launcher, control center, wallpapers and a lock screen. See [Using s9wm with Kusanagi](/docs/kusanagi).
 
 ## Feature Highlights
 

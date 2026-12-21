@@ -34,7 +34,7 @@ s9wm:
 
 When it ends, every value comes back exactly as your config has it, including changes made by a
 reload or `setoption` in the meantime. Control it by hand with
-`s9msg dispatch gamemode,toggle|1|0|auto`, or from Kusanagi (Super+G, or Settings → Game mode).
+`s9msg dispatch gamemode,toggle|1|0|auto`, or from Kusanagi (`kusanagi msg gamemode toggle`, or the game bar on Super+Shift+G).
 Details: [Game mode options](configuration/miscellaneous.md#game-mode).
 
 ## Per-game window rules

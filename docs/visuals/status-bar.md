@@ -146,4 +146,4 @@ window#waybar.empty #window {
 
 ## Complete Configuration Example
 
-> **Tip:** For a complete desktop instead of a bar alone, use [Kusanagi](https://github.com/sigks19x/Kusanagi-Shell): see [Using s9wm with Kusanagi](/docs/kusanagi).
+> **Tip:** For a complete desktop instead of a bar alone, use [Kusanagi](https://github.com/sigks19x/Kusanagi): see [Using s9wm with Kusanagi](/docs/kusanagi).

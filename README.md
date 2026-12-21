@@ -1,99 +1,63 @@
-<h1 align="center">s9wm</h1>
+# s9wm
 
-<p align="center">
-  <b>A fast tiling Wayland compositor, made to run under <a href="https://github.com/sigks19x/Kusanagi-Shell">Kusanagi</a>.</b><br>
-  Tags, a dozen layouts, blur and animations, and a frame pipeline tuned for high refresh rates, 8 kHz mice and games.
-</p>
+A tiling Wayland compositor built on wlroots and scenefx. Tags instead of workspaces, a dozen
+layouts, blur and animations, and a render loop tuned for high refresh rates, 8 kHz mice and games.
 
-<p align="center">
-  <a href="docs/installation.md">Install</a> ·
-  <a href="docs/kusanagi.md">With Kusanagi</a> ·
-  <a href="docs/performance.md">Performance &amp; gaming</a> ·
-  <a href="docs/quick-start.md">Quick start</a> ·
-  <a href="docs/ipc.md">IPC</a> ·
-  <a href="docs/">All docs</a>
-</p>
+It is built together with [Kusanagi](https://github.com/sigks19x/Kusanagi), which draws the bar,
+launcher, lock screen and the rest of the desktop around it. Any layer-shell bar works too.
 
-![s9wm with Kusanagi: three tiled terminals showing a Luau bar script, s9msg frame stats and an s9wm config](docs/screenshots/workflow.jpg)
+![s9wm with Kusanagi](docs/screenshots/workflow.jpg)
 
-## s9wm + Kusanagi
+[Install](docs/installation.md) ·
+[Quick start](docs/quick-start.md) ·
+[With Kusanagi](docs/kusanagi.md) ·
+[Performance and games](docs/performance.md) ·
+[IPC](docs/ipc.md) ·
+[All docs](docs/)
 
-s9wm is one half of a desktop. It handles windows, and
-[**Kusanagi**](https://github.com/sigks19x/Kusanagi-Shell) supplies everything around them: the bar,
-launcher, control center, notifications, wallpapers, lock screen and login screen.
-They're built side by side and talk to each other:
+## Why another one
 
-| Kusanagi does | s9wm does |
-|---|---|
-| Shows your tags in the bar, live | Exports tags over `ext-workspace` and its IPC |
-| Settings → Window manager: gaps, borders, layouts | Applies them instantly through `s9msg`, keeps them in your config |
-| Colours from your wallpaper | Window borders follow the palette (Settings → Appearance → Other apps → *s9wm window borders*) |
-| Settings → Game mode, with a VRR switch | Suspends blur, shadows and animations, turns on adaptive sync for the game's monitor, and restores everything afterwards |
-| Its own login screen (greetd) | `s9wm-session` starts the session, with its own env file and log |
+Mostly because of the hardware it runs on.
 
-s9wm works without Kusanagi (Waybar or any layer-shell bar runs fine), and Kusanagi runs on
-other compositors too, but this pairing is the one both projects are tested on.
-**[How to set them up together →](docs/kusanagi.md)**
+On NVIDIA, the cursor plane only takes linear buffers, so most wlroots compositors fall back to a
+software cursor and redraw the screen, blur included, on every mouse move. s9wm writes the cursor
+image to the plane from the CPU, so moving the mouse costs nothing.
 
-<p align="center">
-  <img src="docs/screenshots/desktop.jpg" width="49%" alt="Kusanagi bar on s9wm">
-  <img src="docs/screenshots/control-center.jpg" width="49%" alt="Kusanagi control center on s9wm">
-</p>
+An 8 kHz mouse sends 8000 events a second. s9wm batches hit testing and hover to
+`pointer_coalesce_ms` (1 ms by default) while keeping relative motion for games per event, and
+flushes pending motion before every click, scroll and key.
 
-## Why s9wm
+It measures how long a frame takes to draw and starts just before the deadline, so the frame on
+screen is as fresh as it can be. A window can ask for its frame callback later with the
+`max_render_time` rule. The main thread runs at real-time priority, so the cursor stays smooth
+while a build or a game is using every core. When only the cursor moved, nothing is rendered.
 
-**Built for fast hardware**
+## Games
 
-- **A real hardware cursor on NVIDIA.** The NVIDIA cursor plane only takes LINEAR buffers,
-  which the GPU can't render into, so other wlroots compositors fall back to a software
-  cursor and redraw the whole screen, blur included, for every mouse move. s9wm uploads the
-  cursor image to the plane from the CPU, so moving the mouse costs a plane move and nothing else.
-- **8 kHz mice without the CPU bill.** Hit testing, hover and `wl_pointer` motion are batched to
-  `pointer_coalesce_ms` (1 ms by default). Cursor movement and relative motion for games stay
-  per event, and pending motion is flushed before every click, scroll and key.
-- **Frame pacing.** s9wm learns how long a frame takes to draw and starts drawing just before
-  the deadline, so clients get the freshest possible frame on screen. Clients can opt in too:
-  the `max_render_time` rule sends a window its frame callback late enough to cut a frame of latency.
-- **Real-time priority.** The main thread runs `SCHED_RR`, so the cursor and frames stay on time
-  while a game or a build loads every core. Children (your apps) start at normal priority.
-- **Cursor-only frames are cheap.** When only the cursor moved, s9wm skips rendering entirely.
+- Game mode turns on by itself when a game has focus: blur, shadows and animations pause, other
+  monitors drop to 30 fps, and everything comes back when you leave.
+- `gamemode_vrr` enables adaptive sync on the game's monitor only, while it is fullscreen.
+- `game_resolution:1920x1080` renders a heavy game below native and scales it up, with mouse input
+  mapped back exactly.
+- `s9msg get scanout` tells you whether a fullscreen window goes straight to the display or tears,
+  and if not, what is in the way.
 
-**Built for games**
+## Everyday things
 
-- **Game mode, built in.** While a game has focus, blur, shadows and animations pause, windows
-  draw opaque, every pointer event is delivered, and other monitors are capped to 30 fps.
-  Everything comes back exactly as it was.
-- **VRR that behaves.** `gamemode_vrr` turns on FreeSync/G-Sync only on the game's monitor,
-  only while it's fullscreen. `vrr_cursor_min_fps` keeps the cursor smooth when a game drops frames.
-- **Render games below native, scale them up.** The window rule `game_resolution:1920x1080`
-  makes a heavy game render at 1080p on a 1440p or 4K screen and stretches it; `game_filter:nearest`
-  keeps pixel art sharp. Mouse input is mapped back exactly.
-- **Know why a game isn't on the fast path.** `s9msg get scanout` tells you, per monitor, whether
-  the fullscreen window goes straight to the screen (direct scanout) or tears, and what's in the way.
-
-**Built for everyday use**
-
-- **Unplug a monitor, keep your layout.** Windows from a monitor that goes away move to free
-  tags instead of piling onto yours, and go back to their own monitor and tags when it returns.
-  Matched by make, model and serial, so it works across ports and docks.
-- **Virtual monitors of any size** for Sunshine/VNC streaming:
+- Unplug a monitor and its windows move to free tags. Plug it back in and they return, matched by
+  make, model and serial, so a different port or dock still works.
+- Virtual outputs of any size for Sunshine or VNC:
   `s9msg dispatch create_virtual_output,stream,2560x1440@120`.
-- **Frame stats you can read.** `s9msg get stats` shows frames drawn, skipped, cursor-only,
-  missed deadlines and CPU time per monitor.
-- **Smooth resizing of slow apps.** Drag resizing waits for the app to catch up instead of
-  flooding it with sizes it can't draw yet.
-- **Windows hidden on other tags stay cheap.** Windows with `force_render` (a stream preview, a
-  video) keep drawing at `hidden_render_fps` on their own timer without redrawing your monitors.
-
-**And the full tiling toolkit**
-
-Tags instead of workspaces, per-tag layouts (tile, scroller, monocle, grid, deck, dwindle,
-vertical stacks and more), an overview, scratchpads, window groups, swallowing, blur, shadows,
-rounded corners, smooth animations, hot-reloaded config, Xwayland, text-input v2/v3
-(fcitx5, IBus), `xdg-system-bell-v1`, `xdg-toplevel-icon-v1` and a JSON IPC with event
-subscriptions.
+- `s9msg get stats` shows frames drawn and skipped, missed deadlines and CPU time per monitor.
+- If the screen locker crashes, the session stays locked until a new locker takes over.
+- Per-tag layouts (tile, scroller, monocle, grid, deck, dwindle, vertical stacks), an overview,
+  scratchpads, window groups, swallowing, rounded corners, Xwayland, text-input v2/v3 for fcitx5
+  and IBus, and a JSON IPC with event streams.
 
 ## Install
+
+You need wlroots 0.20, scenefx 0.5, wayland, wayland-protocols, libinput, libxkbcommon, pcre2,
+pixman, cjson, pango, cairo, libdrm, libdisplay-info, and xcb with xcb-icccm for Xwayland.
 
 ```sh
 git clone https://github.com/sigks19x/s9wm
@@ -103,57 +67,42 @@ ninja -C build
 sudo ninja -C build install
 ```
 
-Dependencies: wlroots 0.20, scenefx 0.5, wayland, wayland-protocols, libinput, libxkbcommon,
-pcre2, pixman, cjson, pango/cairo, libdrm, libdisplay-info, and xcb/xcb-icccm for Xwayland.
-The [installation guide](docs/installation.md) covers building wlroots and scenefx, starting a session, and the Nix flake.
+Then pick s9wm in your display manager, or run `s9wm-session` from a TTY. The
+[installation guide](docs/installation.md) covers building wlroots and scenefx and the Nix flake.
 
-Then pick **s9wm** in your display manager (or Kusanagi's login screen), or run `s9wm-session`
-from a TTY.
+`meson test -C build` starts a headless s9wm on two outputs and checks configs, windows, tags,
+the session lock and a clean exit.
 
-## At a glance
+## Configuration
 
-| | |
-|---|---|
-| Config | `~/.config/s9wm/config.conf` (or `config.toml`), reloaded on save; defaults in `/etc/s9wm/` |
-| Check a config | `s9wm -p [-c file]` |
-| Session environment | `~/.config/s9wm/env`, `export NAME=value` lines (GPU driver variables, toolkit hints) |
-| Session log | `~/.local/state/s9wm/session.log` |
-| IPC | `s9msg get …`, `s9msg dispatch …`, `s9msg watch …` (see `man s9msg`) |
-| Config errors | Shown on screen by `s9nag` |
-| Desktop name | `XDG_CURRENT_DESKTOP=s9wm`; portals use `s9wm-portals.conf` |
-| Software cursor | `S9WM_SOFTWARE_CURSOR=1` turns the NVIDIA hardware cursor path off |
-
-A config that shows off the performance side:
+`~/.config/s9wm/config.conf` is reloaded when you save it. `s9wm -p` checks a config without
+starting anything, and mistakes show up on screen.
 
 ```ini
-# ~/.config/s9wm/config.conf
-gamemode_vrr=1            # adaptive sync on the game's monitor
-realtime=1                # main thread at real-time priority (default)
-vrr_cursor_min_fps=30     # keep the cursor smooth under VRR
+gamemode_vrr=1
+vrr_cursor_min_fps=30
 hidden_render_fps=15
 
 window_rule=game_resolution:1920x1080,app_id:steam_app_.*
 window_rule=max_render_time:4,app_id:cs2
 
-source=~/.config/s9wm/kusanagi.conf   # Kusanagi's autostart, keys and layer rules
+source=~/.config/s9wm/kusanagi.conf
 ```
 
-## Documentation
+| | |
+|---|---|
+| Session environment | `~/.config/s9wm/env`, one `export NAME=value` per line |
+| Session log | `~/.local/state/s9wm/session.log` |
+| IPC | `s9msg get …`, `s9msg dispatch …`, `s9msg watch …` (`man s9msg`) |
+| Software cursor | `S9WM_SOFTWARE_CURSOR=1` |
 
-- [Installation](docs/installation.md) · [Quick start](docs/quick-start.md) · [FAQ](docs/faq.md)
-- [Using s9wm with Kusanagi](docs/kusanagi.md)
-- [Performance & gaming](docs/performance.md)
-- Configuration: [basics](docs/configuration/basics.md), [monitors](docs/configuration/monitors.md),
-  [input](docs/configuration/input.md), [miscellaneous](docs/configuration/miscellaneous.md),
-  [TOML](docs/configuration/toml.md), [portals](docs/configuration/xdg-portals.md)
-- Windows: [layouts](docs/window-management/layouts.md), [rules](docs/window-management/rules.md),
-  [overview](docs/window-management/overview.md), [scratchpads](docs/window-management/scratchpad.md)
-- Looks: [animations](docs/visuals/animations.md), [effects](docs/visuals/effects.md),
-  [theming](docs/visuals/theming.md), [status bars](docs/visuals/status-bar.md)
-- [Key bindings](docs/bindings/keys.md) · [Mouse & gestures](docs/bindings/mouse-gestures.md) · [IPC](docs/ipc.md)
+More in [configuration](docs/configuration/basics.md), [monitors](docs/configuration/monitors.md),
+[input](docs/configuration/input.md), [layouts](docs/window-management/layouts.md),
+[window rules](docs/window-management/rules.md), [key bindings](docs/bindings/keys.md) and
+[effects](docs/visuals/effects.md).
 
 ## License
 
-GPL-3.0-or-later. See [LICENSE](LICENSE), which also credits the projects s9wm builds on
-(dwl, dwm, tinywl, sway). Built with [wlroots](https://gitlab.freedesktop.org/wlroots/wlroots)
-and [scenefx](https://github.com/wlrfx/scenefx).
+GPL-3.0-or-later, see [LICENSE](LICENSE). s9wm builds on dwl, dwm, tinywl and sway, credited
+there, and on [wlroots](https://gitlab.freedesktop.org/wlroots/wlroots) and
+[scenefx](https://github.com/wlrfx/scenefx).
